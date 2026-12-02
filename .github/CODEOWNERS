@@ -1,0 +1,9 @@
+# The bot may propose changes anywhere, but never alone to its own judges, thresholds or fiction.
+# Pair with branch protection: "Require review from Code Owners".
+/CLAUDE.md                  @stierk
+/.claude/                   @stierk
+/.github/                   @stierk
+/docs/DECISIONS.md          @stierk
+/tools/check.py             @stierk
+/tools/gate_baseline.json   @stierk
+/tools/lint_vocab.py        @stierk
