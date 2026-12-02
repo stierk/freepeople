@@ -4,6 +4,7 @@
 extends Control
 
 const HIGHSCORE_PATH := "user://highscore.json"
+const REPLAY_SECONDS := 8.0
 
 @onready var days_label: Label = $Panel/VBox/DaysLabel
 @onready var highscore_label: Label = $Panel/VBox/HighscoreLabel
@@ -31,6 +32,20 @@ func _on_game_over(days_survived: int) -> void:
 
 	SimulationManager.speed_mode = SimulationManager.SpeedMode.PAUSED
 	visible = true
+	_play_death_replay()
+
+
+## Issue #55: camera follows the dying villager through their last day, centered in the
+## left half of the screen (the panel owns the right half).
+func _play_death_replay() -> void:
+	var node := GameState.last_death_node
+	var cam := get_viewport().get_camera_2d()
+	if node == null or not is_instance_valid(node) or cam == null:
+		return
+	cam.zoom = Vector2.ONE * 2.0
+	var follow := func(p: Vector2) -> void:
+		cam.position = p + Vector2(get_viewport_rect().size.x * 0.25 / cam.zoom.x, 0.0)
+	node.replay_last_day(REPLAY_SECONDS, follow)
 
 
 func _load_highscore() -> int:

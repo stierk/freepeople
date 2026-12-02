@@ -8,6 +8,8 @@ signal game_over(days_survived: int)
 var inhabitants: Array[InhabitantData] = []
 
 var _next_inhabitant_id: int = 0
+## Issue #55: node of the most recently dead inhabitant (the game-over death replay plays on it).
+var last_death_node: Node2D = null
 
 
 func population_count() -> int:
@@ -72,6 +74,7 @@ func remove_inhabitant(id: int) -> void:
 				house.occupants.erase(id)
 			if inh.node_ref != null:
 				inh.node_ref.mark_as_grave()
+				last_death_node = inh.node_ref
 			break
 
 	GlobalInventory.notify_population_changed(population_count())
