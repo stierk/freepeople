@@ -1,0 +1,58 @@
+name: checks
+
+# Runs on a self-hosted Windows runner (this PC): tools/check.py uses APPDATA + the local Godot
+# (default ~/.godot_tools/Godot_v4.6.3-stable_win64_console.exe; override with a GODOT env var on
+# the runner). One run at a time - every job touches the same user://savegame.json.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: freisassen-checks
+  cancel-in-progress: false
+
+jobs:
+  # Required status check on main. Fast (~2 min).
+  smoke:
+    # Never run fork code on the self-hosted runner.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project (a fresh checkout has no .godot)
+        run: |
+          $g = if ($env:GODOT) { $env:GODOT } else { "$env:USERPROFILE\.godot_tools\Godot_v4.6.3-stable_win64_console.exe" }
+          if (-not (Test-Path .godot)) { & $g --headless --path . --import }
+      - run: python tools/lint_vocab.py
+      - run: python tools/check.py smoke
+
+  # ~15 min each: PRs labelled needs-balance (the ship-issue skill sets it when scripts/ or
+  # resources/ change), and nightly on main so drift is caught even without a PR.
+  balance:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'needs-balance') &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    needs: smoke
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project
+        run: |
+          $g = if ($env:GODOT) { $env:GODOT } else { "$env:USERPROFILE\.godot_tools\Godot_v4.6.3-stable_win64_console.exe" }
+          if (-not (Test-Path .godot)) { & $g --headless --path . --import }
+      - run: python tools/check.py gate
+      # Informational: fails today (see docs/DECISIONS.md, OPEN). Not a required check.
+      - run: python tools/check.py foresight
+        continue-on-error: true
