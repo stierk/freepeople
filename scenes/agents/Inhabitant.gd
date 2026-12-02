@@ -64,6 +64,13 @@ const WORK_STATE := {
 	InhabitantData.Profession.HUNTER: InhabitantData.State.HUNTING,  # M29: hunting animation at the forest cell
 }
 
+## Issue #55: death-replay trail, one sample per TRAIL_INTERVAL sim seconds, one day long
+## (120 = DAY_LENGTH_SECONDS / TRAIL_INTERVAL; literal because a const can't read an autoload).
+const TRAIL_INTERVAL := 0.5
+const TRAIL_MAX := 120
+var _trail: Array = []
+var _trail_accum: float = 0.0
+
 const COLOR_HUNGRY := Color(0.82, 0.51, 0.27, 1.0)
 const COLOR_STARVED := Color(0.35, 0.2, 0.12, 1.0)
 const COLOR_GRAVE := Color(0.45, 0.45, 0.45, 0.85)
@@ -216,8 +223,38 @@ func _process(delta: float) -> void:
 	modulate.a = alpha
 	visible = alpha > 0.0
 
+	# Issue #55: keep the last game day as a ring buffer for the death replay.
+	_trail_accum += delta * SimulationManager.SPEED_MULTIPLIERS[SimulationManager.speed_mode]
+	if _trail_accum >= TRAIL_INTERVAL:
+		_trail_accum = 0.0
+		_trail.append([position, sprite.flip_h, _current_anim, modulate, visible])
+		if _trail.size() > TRAIL_MAX:
+			_trail.pop_front()
+
 	if SimulationManager.DEBUG_PERF:
 		SimulationManager.report_inhabitant_process_usec(Time.get_ticks_usec() - _pt)
+
+
+## Issue #55: replays the recorded last day over `seconds` real seconds, then lies down dead.
+## `on_step` gets the current position each step (the camera follows it). Returns null if
+## there is nothing to replay.
+func replay_last_day(seconds: float, on_step: Callable) -> Tween:
+	if _trail.size() < 2:
+		return null
+	var tween := create_tween()
+	tween.tween_method(func(i: float) -> void:
+		var s: Array = _trail[int(i)]
+		position = s[0]
+		sprite.flip_h = s[1]
+		if sprite.animation != s[2]:
+			sprite.play(s[2])
+		modulate = s[3]
+		visible = s[4]
+		on_step.call(position), 0.0, float(_trail.size() - 1), seconds)
+	tween.tween_callback(func() -> void:
+		visible = true
+		mark_as_grave())
+	return tween
 
 
 ## Is the inhabitant currently (standing) performing their profession-typical work?
