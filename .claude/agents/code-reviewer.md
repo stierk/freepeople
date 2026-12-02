@@ -5,7 +5,7 @@ description: >-
   Use after every code change / subtask in the Freisassen Godot project, before moving on.
   Never edits files — the orchestrator applies fixes. When the caller marks the review as the
   final one for a completed, full task (not just a subtask check-in), it commits the reviewed
-  changes to git (directly to `main` for now) as its last step.
+  changes to git (on the current issue branch — never `main`) as its last step.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -62,12 +62,12 @@ When it IS a full-task review:
      unrelated changes are mixed into the working tree, leave them unstaged.
    - Write a commit message the way this repo does (check `git log` for tone): concise, focused
      on *why*, not a restated diff. Reference the `Mxx` milestone marker if the change carries one.
-   - Commit directly to `main` (no branches yet — that'll change later, this instruction will be
-     updated when it does). Never `--amend`, never `--no-verify`, never force-push. Never push to
+   - Check `git branch --show-current`: you must be on an issue branch (`issue-<n>-...`). If it is
+     `main`, do not commit — report that and stop. Never `--amend`, never `--no-verify`, never force-push. Never push to
      any remote — local commit only.
    - End the commit message with:
      ```
-     Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+     Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
      ```
    - Run `git status` after committing to confirm it went through, and report the resulting commit
      hash/summary alongside your review findings.

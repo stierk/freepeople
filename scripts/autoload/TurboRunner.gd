@@ -30,6 +30,14 @@ var _turbo_requested := false
 ## Town Hall as possible right after bootstrap – simulates a foresightful player's
 ## opening move for a balance test (see the storage-near-townhall scenario).
 var _place_storage := false
+## --turbo-storage-day=<d>: place the Storage Yard + Granary on day <d> instead of at day 0. Paired
+## with --turbo-storage it is the early-vs-late policy scenario (tools/foresight.ps1) that guards
+## design pillar 1 (foresight): the same lever must pay more the sooner it is pulled.
+var _storage_day := -1
+var _storage_placed := false
+## --turbo-load=<path>: start from this savegame instead of a fresh world (save-compat smoke test,
+## tools/smoke.ps1). --turbo=<n> then means "n more days", not an absolute day.
+var _load_path := ""
 ## When >= 0 (--turbo-food-price=<x>), the crown's FOOD Sell price is set to <x> right after
 ## bootstrap – the headless equivalent of a player moving that stepper in the Town Hall UI.
 ## Exists to verify that the price lever actually reaches profession scoring (M34): the appeal of
@@ -59,6 +67,10 @@ func _ready() -> void:
 			_step_seconds = float(a.substr(13))
 		elif a == "--turbo-storage":
 			_place_storage = true
+		elif a.begins_with("--turbo-storage-day="):
+			_storage_day = int(a.substr(20))
+		elif a.begins_with("--turbo-load="):
+			_load_path = a.substr(13)
 		elif a == "--turbo-passive":
 			_passive = true
 		elif a.begins_with("--turbo-result="):
@@ -97,6 +109,12 @@ func _ready() -> void:
 	# load branch instead of the new-game branch (see World.gd _ready).
 	if FileAccess.file_exists(SaveLoadManager.SAVE_PATH):
 		DirAccess.remove_absolute(SaveLoadManager.SAVE_PATH)
+	if not _load_path.is_empty():
+		# Save-compat test: plant the fixture where World._ready() looks, so it takes the load branch.
+		if DirAccess.copy_absolute(_load_path, SaveLoadManager.SAVE_PATH) != OK:
+			push_error("[Turbo] cannot copy --turbo-load=%s" % _load_path)
+			get_tree().quit(2)
+			return
 
 	print("[Turbo] target_day=%d step=%.2fs — waiting for world bootstrap" % [_target_day, _step_seconds])
 	call_deferred("_wait_for_bootstrap")
@@ -117,7 +135,9 @@ func _wait_for_bootstrap() -> void:
 	# ourselves with a synthetic delta, independent of the real frame time/FPS.
 	SimulationManager.set_process(false)
 	SimulationManager.speed_mode = SimulationManager.SpeedMode.NORMAL
-	if _place_storage:
+	if _load_path != "":
+		_target_day += SimulationManager.get_current_day()
+	if _place_storage and _storage_day < 0:
 		_place_storage_near_townhall()
 	if _passive:
 		_make_crown_passive()
@@ -231,6 +251,9 @@ func _run_loop() -> void:
 			if SimulationManager.get_current_day() >= _target_day:
 				_finish(true)
 				return
+			if _place_storage and _storage_day >= 0 and not _storage_placed and SimulationManager.get_current_day() >= _storage_day:
+				_storage_placed = true
+				_place_storage_near_townhall()
 			SimulationManager._process(_step_seconds)
 			_sample_coverage()
 		await get_tree().process_frame

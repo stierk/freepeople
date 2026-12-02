@@ -360,7 +360,7 @@ func _draw_legend(font: Font) -> void:
 	var entries := [
 		[SPRITE_DEMAND, COL_DEMAND, COL_DEMAND, "Demand"],
 		[SPRITE_SUPPLY, COL_SUPPLY, COL_SUPPLY, "Supply"],
-		[SPRITE_DEAL, COL_DEAL, COL_DEAL, "Villager deal"],
+		[SPRITE_DEAL, COL_DEAL, COL_DEAL, "Freisasse deal"],
 		[SPRITE_DEAL, COL_CROWN, COL_DEAL, "Crown sold"],
 		[SPRITE_DEAL, COL_DEAL, COL_CROWN, "Crown bought"],
 	]

@@ -39,7 +39,26 @@ framed as a **systemic foresight failure** (policy arrived too late, or was misj
 bad luck or an individually "deserved" outcome — this keeps the Crown accountable and keeps the
 tone from turning arbitrarily cruel.
 
-**Glossary** (canonical terms — use consistently in docs and agent prompts):
+**Design pillars.** The litmus test above says what is forbidden; these say what the game *is*.
+`story-keeper` scores every plan and diff against each one (pass / strain / fail) and records
+rulings in [`docs/DECISIONS.md`](docs/DECISIONS.md). Tone and wording for in-game text →
+[`docs/VOICE.md`](docs/VOICE.md).
+
+1. **Foresight over micromanagement.** Does it reward acting *early* on a read of the system, rather
+   than reacting to a single inhabitant or a single tick? Early policy must measurably beat late
+   policy (`tools/foresight.ps1` guards this).
+2. **The Crown pulls levers, never people.** Is every new power a uniform rule on a good, a building
+   type or the settlement? (The litmus test, restated positively.)
+3. **Emergence over scripting.** Does behaviour arise from Freisassen responding to prices, scarcity
+   and policy — rather than from a scripted event, quest or hard-coded outcome?
+4. **Failure is systemic.** When it goes wrong, can the player trace it to a policy or a missed
+   signal? No random-disaster deaths, no cruelty for its own sake.
+5. **Legible economy.** Can the player observe cause and effect (prices, flows, stock) well enough
+   to learn? A mechanic that can't be read is a coin flip, not foresight.
+6. **Narrow hand, hopeful tone.** Does it keep the Crown's reach small and the mood
+   nation-building rather than grim or power-fantasy?
+
+**Glossary** (canonical terms — use consistently in docs, agent prompts and in-game text; `tools/lint_vocab.py` flags drift):
 
 | Term | Refers to |
 |---|---|
@@ -81,7 +100,7 @@ them reintroduces the pull/hold disagreement M34 fixed. Details →
 **[`docs/GAME_DESIGN.md` §9](docs/GAME_DESIGN.md#9-persistence--telemetry)**.
 
 **Order book (`scripts/data/market_order.gd`, `scripts/economy/reservation_pricing.gd`, M36 —
-⚠ measured as a regression, not yet fixed; a rollback is still on the table).** Villagers post
+accepted; it is the baseline, not under review).** Villagers post
 resting SELL/BUY orders priced from `MarketHistory.recent_deal_price` (a *market* anchor — pricing
 off an inhabitant's own last sale compounds into a runaway, see the milestone log). `_match` is a
 **priority ladder, not price priority**: two villagers trade first even when the Crown is cheaper,
@@ -96,6 +115,15 @@ exactly one benefit and one drawback — Speed (+move speed / +food need), Stren
 Resilience (+starvation tolerance / -work speed), Greed (+sell margin / +food-purchase premium,
 reuses the existing `margin` field). Fields/formulas in `inhabitant_data.gd`; full table and
 future-reproduction notes → **[`docs/GAME_DESIGN.md` §12](docs/GAME_DESIGN.md#12-evolutionary-traits-m28)**.
+
+## Issue → PR pipeline
+
+`/ship-issue <n>` (`.claude/skills/ship-issue/`) plans an issue against the pillars (`story-keeper`,
+plan mode → `VERDICT`), implements on an `issue-<n>-*` branch, then runs `tools/check.py`:
+`smoke` (fresh run + old-save load, script errors), `gate` (3 seeds × 100 days vs
+`tools/gate_baseline.json`, population + deaths), `foresight` (early beats late — pillar 1);
+`tools/lint_vocab.py` guards the glossary. It opens a PR and never merges. Rulings accumulate in
+`docs/DECISIONS.md`. Issues use `.github/ISSUE_TEMPLATE/feature.yml` (names the Crown lever).
 
 ## Conventions
 

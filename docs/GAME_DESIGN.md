@@ -810,8 +810,8 @@ not an exact history.
   non-zero from day 6, exceeding Crown volume by day 18), but the 60-day smoke test **ends before
   the cliff** — in the comparison run the deaths came on days 64–66. `crown_gold` still drains to
   0 and `gold_min` still pins at 2.0, both unchanged. `TradeData` is left at the diagnostic
-  `1.0/1.0`, not a shipping value. **A full 5-seed sweep is the next step, and a rollback is a
-  legitimate outcome.**
+  `1.0/1.0`, not a shipping value. **Decision: M36 is accepted** and is the
+  baseline for all later balance comparisons (`tools/gate_baseline.json`).
 
   **Kept regardless of that outcome:** `RunRecorder.p2p_share` plus the `tradevol_villager` /
   `tradevol_crown` metrics columns (without them this would have read as "order book broken"

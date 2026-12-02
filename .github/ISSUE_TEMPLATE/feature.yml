@@ -1,0 +1,30 @@
+name: Feature / change
+description: A gameplay or balance change. Planned against the design pillars before any code.
+labels: ["needs-plan"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: The change, and the problem it solves in the settlement.
+    validations: { required: true }
+  - type: textarea
+    id: lever
+    attributes:
+      label: Crown lever or emergent behaviour
+      description: >-
+        Which uniform rule (on a good, a building type, or the settlement) does this give the Crown,
+        or which behaviour should emerge from Freisassen reacting to prices/scarcity? A change that
+        names a single inhabitant cannot be built.
+    validations: { required: true }
+  - type: textarea
+    id: foresight
+    attributes:
+      label: How does acting early beat acting late?
+      description: What signal can the player read, and what does early action buy them?
+    validations: { required: true }
+  - type: textarea
+    id: accept
+    attributes:
+      label: Acceptance
+      description: Observable result, e.g. "population >= X at day 100 on seeds 42/7/123".
