@@ -86,3 +86,32 @@ device-installable package. For local testing, use
 bundletool build-apks --bundle=deployments/freisassen-0.1.0.aab --output=freisassen.apks --local-testing
 bundletool install-apks --apks=freisassen.apks
 ```
+
+## Publishing to Google Play (`tools/release-play.ps1`)
+
+One command bumps the version, exports the signed AAB headless and uploads it to the **Internal
+testing** track of `de.strierk.freisassen`. Windows PowerShell 5.1 or PowerShell 7, no extra
+dependencies.
+
+Setup (once, per machine; nothing here goes in the repo):
+- `PLAY_KEY_PATH`: path to the Play service-account JSON key. The account needs release access to
+  the app in Play Console. The script reads the key only to sign the OAuth token, and never prints,
+  copies or commits it.
+- `GODOT_PATH`: path to the Godot 4.6 console build (`Godot_v4.6-stable_win64_console.exe`).
+- Release keystore: set it up once in Godot (**Project → Export → Android → Release**). It is stored
+  in `.godot/export_credentials.cfg`, which the script only checks for existence.
+
+```powershell
+# Dry run: checks inputs and exports to the temp folder. No upload, no file edits.
+.\tools\release-play.ps1 -VersionName 0.1.1 -ReleaseNotes 'Trade tuning and fixes.' -DryRun
+
+# Real release: bumps version/code (2 -> 3) and version/name in export_presets.cfg, exports, uploads.
+.\tools\release-play.ps1 -VersionName 0.1.1 -ReleaseNotes 'Trade tuning and fixes.'
+```
+
+Notes:
+- Version code is bumped by one from `version/code` in `export_presets.cfg`. Play rejects a code it
+  has already seen.
+- Release notes go to `en-US` and must be 500 characters or fewer.
+- On an export failure the preset is restored. After a failed upload the bump stays, so the next run
+  uses a higher code. Review the `git diff` of `export_presets.cfg` and commit it yourself.
